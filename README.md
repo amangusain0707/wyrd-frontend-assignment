@@ -1,58 +1,129 @@
-# Frontend assignment: "What do I do first?"
 
-This repo is a working copy of one screen from a production studio's work tracker: **All work**, a list of 50 jobs across 5 clients. Every item has the same visual weight, so the late and blocked work hides among the rest.
+# The Workroom — Wyrd Media Labs
 
-![The starting screen](docs/starting-screen.png)
+A redesigned work-tracking dashboard for Wyrd Media Labs.
 
-All names, clients and brands in this repo are made up.
+The Workroom is designed to help someone opening the production tracker quickly understand what needs attention, what is moving, and who is responsible for the work.
 
-## Your task
+The redesign focuses on clearer visual hierarchy, faster scanning, and keeping useful information accessible without making the interface feel crowded.
 
-**1. Decide what matters (in your notes).** Write down the 3 questions a person opening this screen at 10 am most wants answered.
+## The three questions
 
-**2. Redesign the screen so each of those questions can be answered in under 5 seconds.** You may remove, group, hide behind a click, or reorder anything. You may not drop information the person needs.
+The dashboard is designed around three questions someone opening the tracker at 10 am should be able to answer in under five seconds.
 
-**3. Build it here.** Change this page in place: HTML/CSS/JS, or move it to React or any framework you like. It must:
+1. **What needs attention right now?**
 
-- work on a laptop screen and a phone screen, in light and dark themes
-- read the real data from `data/` (filters must work on the data, not on a hard-coded mockup)
-- show three states: normal, empty (no data), and overloaded (5x the normal data)
+   Overdue and blocked work should be immediately visible. The status overview places these categories prominently so that work requiring attention is not buried in the full list.
 
-**Time:** about 5 hours in total. Take up to 5 days.
+2. **What is moving, and what is waiting?**
 
-**AI tools are allowed.** Add a short note on how you used them.
+   The status overview and status filters distinguish between work that is in progress, awaiting client review, still to do, blocked, or completed.
 
-## Run it
+3. **Who is responsible, and when is the work due?**
 
-No install needed. From this folder:
+   Each work item retains its client, brand, type, assigned owners, priority, and due date so that responsibility and deadlines can be understood without opening another screen.
+
+## Design decisions
+
+The original tracker gave every work item similar visual importance. The redesign changes the order in which information is presented rather than removing useful information.
+
+- **Grouped:** Work statuses are summarized in a segmented overview with counts. This makes the overall workload easier to scan.
+- **Reordered:** The status overview appears before the detailed work list, bringing overdue and blocked work into view earlier.
+- **Organized:** Status tabs and filters allow the list to be narrowed by status, client, work type, priority, and owner.
+- **Retained:** Important information such as IDs, titles, clients, brands, types, statuses, priorities, owners, and due dates remains available in the detailed list.
+- **Adapted:** The desktop table changes into a more compact card-based layout on smaller screens to keep work details readable on phones.
+
+The intention is not to hide complexity, but to make the most important information easier to find.
+
+## Features
+
+- Real work-item data loaded from the supplied JSON files.
+- Status overview with category counts.
+- Status-based filtering.
+- Client, work type, priority, and owner filters.
+- Search across work information.
+- Pagination for the work list.
+- Responsive desktop and mobile layouts.
+- Light and dark themes.
+- Empty state when no work matches the current filters.
+
+## Tech stack
+
+Built using:
+
+- HTML
+- CSS
+- Vanilla JavaScript
+
+No frontend framework or additional package installation is required.
+
+## Run locally
+
+Make sure Python 3 is installed.
+
+From the project root, run:
 
 ```bash
 python3 -m http.server 8000
-# or: npx serve .
 ```
 
-Then open http://localhost:8000. (Opening `index.html` directly won't load the data, because browsers block `fetch` from `file://`.)
+Alternatively, if Node.js is installed:
 
-## The data
+```bash
+npx serve .
+```
 
-- `data/work-items.json`: `today` (treat this as the current date) and the 50 `items`. Each has `id`, `title`, `client`, `brand`, `type`, `status` (`todo`, `in_progress`, `client_review`, `blocked`, `done`), `priority` (`low`, `normal`, `high`, `urgent`), `owners` (initials) and `due` (YYYY-MM-DD).
-- `data/people-and-clients.json`: who the initials belong to, and each client's brands.
+Open the application at:
 
-You may add fields if your design needs them; say which and why.
+http://localhost:8000
 
-## How to submit
+Do not open `index.html` directly using `file://`. The application fetches JSON data, and browsers restrict these requests when opening files directly.
 
-1. Click **Use this template** (or fork) to make your own copy, and work there. Please don't open pull requests against this repo.
-2. Commit as you go: we read your commit history to see how the design changed.
-3. Deploy it (Vercel, Netlify or GitHub Pages) and send us:
-   - the link to your repo
-   - the live link
-   - a short note (max 1 page): your 3 questions, and what you removed, grouped and moved, and why.
+## Data
 
-## What we look at
+The application uses the original assignment data:
 
-- **Clarity and hierarchy:** the 3 questions are answerable at a glance; late work is obvious without reading.
-- **What you cut or grouped, and why:** clear reasons tied to what the person needs.
-- **Built page quality:** the live link works on phone and laptop, with real data and both themes.
-- **States and real data:** empty and overloaded states handled well.
-- **Consistency:** the same spacing, type sizes and colours throughout.
+- `data/work-items.json` — work items and the supplied reference date.
+- `data/people-and-clients.json` — owner information and client-brand relationships.
+
+The supplied data is used rather than a hard-coded dashboard mockup.
+
+The original dataset structure has been retained.
+
+## Responsive layouts and themes
+
+The interface supports:
+
+- Laptop and desktop screens.
+- Mobile phone screens.
+- Light theme.
+- Dark theme.
+
+The layout and presentation adapt to the available screen width while keeping the work information accessible.
+
+## AI usage
+
+AI tools were used as a development assistant for discussing interface ideas, reviewing design decisions, and helping refine HTML and CSS. They were also used to identify possible improvements and organize documentation.
+
+The design direction, technology choices, implementation decisions, and final review of the work remain my responsibility.
+
+## Project structure
+
+```text
+wyrd-frontend-assignment/
+│
+├── index.html
+├── styles.css
+├── app.js
+│
+├── data/
+│   ├── work-items.json
+│   └── people-and-clients.json
+│
+└── docs/
+    └── wyrd-logo.png
+```
+
+---
+
+Built as a Frontend Developer Intern assignment for Wyrd Media Labs.
