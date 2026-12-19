@@ -62,6 +62,11 @@ The reference date used for determining overdue work is **20 November 2026**.
 
 No frontend framework or CSS framework is used.
 
+
+## AI Usage
+
+AI tools were used throughout this assignment for understanding project requirements, refining the implementation, debugging, improving functionality, and preparing documentation.
+
 ## Project Structure
 
 ```text
@@ -79,6 +84,3 @@ wyrd-frontend-assignment/
 │   └── starting-screen.png
 │
 └── README.md
-## AI Usage
-
-AI tools were used throughout this assignment for understanding project requirements, refining the implementation, debugging, improving functionality, and preparing documentation.s
