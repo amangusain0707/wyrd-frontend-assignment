@@ -1,13 +1,8 @@
+
 const $ = id => document.getElementById(id);
+const $$ = selector => document.querySelectorAll(selector);
 
-const STATUS = [
-  "blocked",
-  "in_progress",
-  "client_review",
-  "todo",
-  "done"
-];
-
+const STATUS = ["blocked", "in_progress", "client_review", "todo", "done"];
 const LABEL = {
   overdue: "Overdue",
   blocked: "Blocked",
@@ -16,35 +11,25 @@ const LABEL = {
   todo: "To do",
   done: "Done"
 };
-
+const SEGMENTS = {
+  blocked: "blocked",
+  in_progress: "progress",
+  client_review: "review",
+  todo: "todo",
+  done: "done"
+};
 const GROUPS = [
-  {
-    name: "Pre-production",
-    types: ["Shoot Prep", "Script", "Storyboard", "Thumbnail"]
-  },
-  {
-    name: "Production",
-    types: ["Offline Cut", "Online Cut", "Sound Mix"]
-  },
-  {
-    name: "Post-production",
-    types: ["Colour Grade", "Edit Feedback"]
-  },
-  {
-    name: "Delivery",
-    types: ["Final Delivery"]
-  },
-  {
-    name: "Content",
-    types: ["Caption Copy"]
-  }
+  ["Pre-production", ["Shoot Prep", "Script", "Storyboard", "Thumbnail"]],
+  ["Production", ["Offline Cut", "Online Cut", "Sound Mix"]],
+  ["Post-production", ["Colour Grade", "Edit Feedback"]],
+  ["Delivery", ["Final Delivery"]],
+  ["Content", ["Caption Copy"]]
 ];
 
 const PAGE_SIZE = 10;
 
 const state = {
   today: "",
-  source: [],
   items: [],
   people: [],
   clients: [],
@@ -58,404 +43,296 @@ const state = {
   theme: "light"
 };
 
-const safe = value =>
-  String(value ?? "").replace(/[&<>"']/g, character => ({
+const escapeHTML = value =>
+  String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
-  })[character]);
-
-// Overdue is a deadline condition, not a workflow status.
-const isOverdue = item =>
-  item.status !== "done" &&
-  Boolean(item.due) &&
-  item.due < state.today;
+  })[char]);
 
 const ownerName = initials =>
   state.people.find(person => person.initials === initials)?.name || initials;
 
+const isOverdue = item =>
+  item.status !== "done" && item.due && item.due < state.today;
+
 const dateLabel = iso => {
   if (!iso) return "—";
-
   const date = new Date(`${iso}T00:00:00`);
 
-  if (Number.isNaN(date.getTime())) return iso;
-
-  return new Intl.DateTimeFormat("en", {
-    day: "numeric",
-    month: "short"
-  }).format(date);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : new Intl.DateTimeFormat("en", {
+        day: "numeric",
+        month: "short"
+      }).format(date);
 };
+
+// Filters
 
 function populateFilters() {
   $("client-links").innerHTML = state.clients.map((client, index) => `
-    <button
-      class="client-link"
-      data-client="${safe(client.name)}"
-      type="button"
-    >
+    <button class="client-link" data-client="${escapeHTML(client.name)}" type="button">
       <i class="client-dot dot-${index}"></i>
-      ${safe(client.name)}
+      ${escapeHTML(client.name)}
     </button>
   `).join("");
 
   $("client-filter").innerHTML = `
     <option value="all">All clients</option>
     ${state.clients.map(client => `
-      <option value="${safe(client.name)}">
-        ${safe(client.name)}
-      </option>
+      <option value="${escapeHTML(client.name)}">${escapeHTML(client.name)}</option>
     `).join("")}
   `;
 
-  const owners = [
-    ...new Set(state.source.flatMap(item => item.owners || []))
-  ].sort();
+  const owners = [...new Set(
+    state.items.flatMap(item => item.owners || [])
+  )].sort();
 
   $("owner-filter").innerHTML = `
     <option value="all">All owners</option>
     ${owners.map(initials => `
-      <option value="${safe(initials)}">
-        ${safe(initials)} · ${safe(ownerName(initials))}
+      <option value="${escapeHTML(initials)}">
+        ${escapeHTML(initials)} · ${escapeHTML(ownerName(initials))}
       </option>
     `).join("")}
   `;
 
-  const availableTypes = new Set(
-    state.source.map(item => item.type)
-  );
+  const availableTypes = new Set(state.items.map(item => item.type));
 
   $("type-filter").innerHTML = `
     <option value="all">All types</option>
-    ${GROUPS.map(group => {
-      const types = group.types.filter(type =>
-        availableTypes.has(type)
-      );
+    ${GROUPS.map(([group, types]) => {
+      const options = types.filter(type => availableTypes.has(type));
 
-      return types.length
-        ? `
-          <optgroup label="${group.name}">
-            ${types.map(type => `
-              <option value="${safe(type)}">
-                ${safe(type)}
-              </option>
-            `).join("")}
-          </optgroup>
-        `
-        : "";
+      return options.length ? `
+        <optgroup label="${group}">
+          ${options.map(type => `
+            <option value="${escapeHTML(type)}">${escapeHTML(type)}</option>
+          `).join("")}
+        </optgroup>
+      ` : "";
     }).join("")}
   `;
 }
 
-// Count actual workflow statuses independently.
-function counts() {
-  const result = Object.fromEntries(
-    STATUS.map(status => [status, 0])
-  );
-
-  let overdueCount = 0;
+function getCounts() {
+  const counts = Object.fromEntries(STATUS.map(status => [status, 0]));
+  counts.overdue = 0;
 
   state.items.forEach(item => {
-    if (Object.hasOwn(result, item.status)) {
-      result[item.status]++;
-    }
-
-    if (isOverdue(item)) {
-      overdueCount++;
-    }
+    if (STATUS.includes(item.status)) counts[item.status]++;
+    if (isOverdue(item)) counts.overdue++;
   });
 
-  result.overdue = overdueCount;
-
-  return result;
+  return counts;
 }
 
-function filtered() {
+function matchesSearch(item, query) {
+  if (!query) return true;
+
+  const fields = [
+    item.id, item.title, item.client, item.brand,
+    item.type, LABEL[item.status] || item.status,
+    item.priority, item.due,
+    ...(item.owners || []).flatMap(initials => [
+      initials, ownerName(initials)
+    ])
+  ];
+
+  return fields.join(" ").toLowerCase()
+    .replaceAll("_", " ")
+    .includes(query);
+}
+
+function getFilteredItems() {
   const query = state.search.trim().toLowerCase();
 
   return state.items.filter(item => {
-    const searchableText = [
-      item.id,
-      item.title,
-      item.client,
-      item.brand,
-      item.type,
-      item.status,
-      item.priority,
-      ...(item.owners || [])
-    ].join(" ").toLowerCase();
+    const statusMatch = state.status === "all" ||
+      (state.status === "overdue"
+        ? isOverdue(item)
+        : item.status === state.status);
 
-    const matchesStatus =
-      state.status === "all" ||
-      (
-        state.status === "overdue"
-          ? isOverdue(item)
-          : item.status === state.status
-      );
-
-    return (
-      matchesStatus &&
+    return statusMatch &&
       (state.client === "all" || item.client === state.client) &&
       (state.type === "all" || item.type === state.type) &&
-      (
-        state.priority === "all" ||
-        item.priority.toLowerCase() === state.priority
-      ) &&
-      (
-        state.owner === "all" ||
-        (item.owners || []).includes(state.owner)
-      ) &&
-      (!query || searchableText.includes(query))
-    );
+      (state.priority === "all" ||
+        item.priority?.toLowerCase() === state.priority) &&
+      (state.owner === "all" ||
+        (item.owners || []).includes(state.owner)) &&
+      matchesSearch(item, query);
   });
 }
 
+// Overview
+
 function renderOverview() {
-  const c = counts();
+  const counts = getCounts();
   const total = state.items.length || 1;
 
-  // Update the six legend counts. Overdue is not a workflow status.
   [...STATUS, "overdue"].forEach(status => {
-    $(`count-${status}`).textContent = c[status];
+    $(`count-${status}`).textContent = counts[status];
   });
 
   $("tab-all").textContent = state.items.length;
 
-  // Only the five actual workflow statuses contribute to the bar.
-  const segmentClasses = {
-    blocked: "blocked",
-    in_progress: "progress",
-    client_review: "review",
-    todo: "todo",
-    done: "done"
-  };
-
   STATUS.forEach(status => {
-    const segment = document.querySelector(
-      `.seg.${segmentClasses[status]}`
-    );
-
+    const segment = document.querySelector(`.seg.${SEGMENTS[status]}`);
     if (!segment) return;
 
-    segment.style.width = `${c[status] / total * 100}%`;
-    segment.hidden = c[status] === 0;
-    segment.title = `${LABEL[status]}: ${c[status]}`;
+    segment.style.width = `${counts[status] / total * 100}%`;
+    segment.hidden = counts[status] === 0;
+    segment.title = `${LABEL[status]}: ${counts[status]}`;
   });
 
   $("status-bar").setAttribute(
     "aria-label",
-    STATUS.map(status =>
-      `${LABEL[status]} ${c[status]}`
-    ).join(", ")
+    STATUS.map(status => `${LABEL[status]}: ${counts[status]}`).join(", ")
   );
 }
 
+// Work items
+
 function ownerChips(item) {
   return (item.owners || []).map(initials => `
-    <span
-      class="owner"
-      title="${safe(ownerName(initials))}"
-    >
-      ${safe(initials)}
+    <span class="owner" title="${escapeHTML(ownerName(initials))}">
+      ${escapeHTML(initials)}
     </span>
   `).join("");
 }
 
-function row(item) {
+function statusPill(item) {
+  return `<span class="pill ${escapeHTML(item.status)}">
+    ${escapeHTML(LABEL[item.status] || item.status)}
+  </span>`;
+}
+
+function overdueLabel(item) {
+  return isOverdue(item) ? '<span class="overdue-note">Overdue</span>' : "";
+}
+
+function renderRow(item) {
   const overdue = isOverdue(item);
 
   return `
-    <tr class="
-      ${item.status === "done" ? "is-done" : ""}
-      ${overdue ? "is-overdue" : ""}
-    ">
-      <td class="id">${safe(item.id)}</td>
-
-      <td class="title">${safe(item.title)}</td>
-
-      <td>${safe(item.client)}</td>
-
-      <td>${safe(item.brand)}</td>
-
-      <td>${safe(item.type)}</td>
-
-      <td>
-        <span class="pill ${safe(item.status)}">
-          ${LABEL[item.status] || safe(item.status)}
-        </span>
-
-        ${overdue
-          ? '<span class="overdue-note">Overdue</span>'
-          : ""}
-      </td>
-
-      <td>
-        <span class="priority ${safe(item.priority.toLowerCase())}">
-          ${safe(item.priority)}
-        </span>
-      </td>
-
-      <td>
-        <span class="owners">
-          ${ownerChips(item)}
-        </span>
-      </td>
-
-      <td class="due ${overdue ? "late" : ""}">
-        ${dateLabel(item.due)}
-      </td>
+    <tr class="${item.status === "done" ? "is-done" : ""} ${overdue ? "is-overdue" : ""}">
+      <td class="id">${escapeHTML(item.id)}</td>
+      <td class="title">${escapeHTML(item.title)}</td>
+      <td>${escapeHTML(item.client)}</td>
+      <td>${escapeHTML(item.brand)}</td>
+      <td>${escapeHTML(item.type)}</td>
+      <td>${statusPill(item)}${overdueLabel(item)}</td>
+      <td><span class="priority ${escapeHTML(item.priority?.toLowerCase())}">
+        ${escapeHTML(item.priority)}
+      </span></td>
+      <td><span class="owners">${ownerChips(item)}</span></td>
+      <td class="due ${overdue ? "late" : ""}">${dateLabel(item.due)}</td>
     </tr>
   `;
 }
 
-function mobileCard(item) {
+function renderCard(item) {
   const overdue = isOverdue(item);
 
   return `
     <article class="work-card ${overdue ? "is-overdue" : ""}">
-
       <div class="card-top">
-        <span class="id">${safe(item.id)}</span>
-
-        <span class="due ${overdue ? "late" : ""}">
-          ${dateLabel(item.due)}
-        </span>
+        <span class="id">${escapeHTML(item.id)}</span>
+        <span class="due ${overdue ? "late" : ""}">${dateLabel(item.due)}</span>
       </div>
-
-      <h3>${safe(item.title)}</h3>
-
-      <p>
-        ${safe(item.client)}
-        <i>·</i>
-        ${safe(item.type)}
-      </p>
-
+      <h3>${escapeHTML(item.title)}</h3>
+      <p>${escapeHTML(item.client)} <i>·</i> ${escapeHTML(item.type)}</p>
       <div class="card-bottom">
-
-        <span class="pill ${safe(item.status)}">
-          ${LABEL[item.status] || safe(item.status)}
+        ${statusPill(item)}
+        ${overdueLabel(item)}
+        <span class="priority ${escapeHTML(item.priority?.toLowerCase())}">
+          ${escapeHTML(item.priority)}
         </span>
-
-        ${overdue
-          ? '<span class="overdue-note">Overdue</span>'
-          : ""}
-
-        <span class="priority ${safe(item.priority.toLowerCase())}">
-          ${safe(item.priority)}
-        </span>
-
-        <span class="owners">
-          ${ownerChips(item)}
-        </span>
-
+        <span class="owners">${ownerChips(item)}</span>
       </div>
     </article>
   `;
 }
 
-function renderPagination(pages) {
+// Pagination
+
+function renderPagination(totalPages) {
   const container = $("pagination");
 
-  if (pages <= 1) {
+  if (totalPages <= 1) {
     container.innerHTML = "";
     return;
   }
 
   const current = state.page;
+  const pages = [];
 
-  let html = `
-    <button
-      type="button"
-      class="page-arrow"
-      data-page="${current - 1}"
-      aria-label="Previous page"
-      title="Previous page"
-      ${current === 1 ? "disabled" : ""}
-    >←</button>
-  `;
-
-  const pageNumbers = [];
-
-  if (pages <= 7) {
-    for (let number = 1; number <= pages; number++) {
-      pageNumbers.push(number);
-    }
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) pages.push(i);
   } else {
-    pageNumbers.push(1);
+    pages.push(1);
 
     const start = Math.max(2, current - 1);
-    const end = Math.min(pages - 1, current + 1);
+    const end = Math.min(totalPages - 1, current + 1);
 
-    if (start > 2) pageNumbers.push("…");
+    if (start > 2) pages.push("…");
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < totalPages - 1) pages.push("…");
 
-    for (let number = start; number <= end; number++) {
-      pageNumbers.push(number);
-    }
-
-    if (end < pages - 1) pageNumbers.push("…");
-
-    pageNumbers.push(pages);
+    pages.push(totalPages);
   }
 
-  pageNumbers.forEach(number => {
-    if (number === "…") {
-      html += `<span aria-hidden="true">…</span>`;
-      return;
-    }
-
-    html += `
-      <button
-        type="button"
-        data-page="${number}"
-        class="${number === current ? "current" : ""}"
-        ${number === current ? 'aria-current="page"' : ""}
-        aria-label="Page ${number}"
-      >${number}</button>
-    `;
-  });
-
-  html += `
-    <button
-      type="button"
-      class="page-arrow"
-      data-page="${current + 1}"
-      aria-label="Next page"
-      title="Next page"
-      ${current === pages ? "disabled" : ""}
-    >→</button>
+  const arrow = (page, label, symbol, disabled) => `
+    <button type="button" class="page-arrow" data-page="${page}"
+      aria-label="${label}" ${disabled ? "disabled" : ""}>${symbol}</button>
   `;
 
-  container.innerHTML = html;
+  container.innerHTML =
+    arrow(current - 1, "Previous page", "←", current === 1) +
+    pages.map(page => page === "…"
+      ? '<span aria-hidden="true">…</span>'
+      : `<button type="button" data-page="${page}"
+          class="${page === current ? "current" : ""}"
+          ${page === current ? 'aria-current="page"' : ""}
+          aria-label="Page ${page}">${page}</button>`
+    ).join("") +
+    arrow(current + 1, "Next page", "→", current === totalPages);
+}
+
+// Rendering
+
+function renderSelection() {
+  const allSelected = state.status === "all";
+
+  $("status-all").classList.toggle("active", allSelected);
+  $("status-all").setAttribute("aria-pressed", String(allSelected));
+  $("all-work").classList.toggle("active", state.client === "all");
+  $$("#legend button").forEach(button => {
+    const selected = button.dataset.status === state.status;
+    button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+
+  $$(".client-link").forEach(button => {
+    button.classList.toggle("selected", button.dataset.client === state.client);
+  });
 }
 
 function renderList() {
-  const list = filtered();
+  const items = getFilteredItems();
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
 
-  const pages = Math.max(
-    1,
-    Math.ceil(list.length / PAGE_SIZE)
-  );
-
-  state.page = Math.max(
-    1,
-    Math.min(state.page, pages)
-  );
+  state.page = Math.min(Math.max(state.page, 1), totalPages);
 
   const start = (state.page - 1) * PAGE_SIZE;
+  const visible = items.slice(start, start + PAGE_SIZE);
+  const empty = items.length === 0;
 
-  const visible = list.slice(
-    start,
-    start + PAGE_SIZE
-  );
-
-  $("rows").innerHTML = visible.map(row).join("");
-
-  $("mobile-list").innerHTML =
-    visible.map(mobileCard).join("");
-
-  const empty = list.length === 0;
+  $("rows").innerHTML = visible.map(renderRow).join("");
+  $("mobile-list").innerHTML = visible.map(renderCard).join("");
 
   $("empty").hidden = !empty;
   $("table-wrap").hidden = empty;
@@ -463,30 +340,10 @@ function renderList() {
 
   $("results").textContent = empty
     ? "Showing 0 items"
-    : `Showing ${start + 1}–${Math.min(
-        start + PAGE_SIZE,
-        list.length
-      )} of ${list.length} items`;
+    : `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, items.length)} of ${items.length} items`;
 
-  renderPagination(pages);
-
-  const allSelected = state.status === "all";
-  $("status-all").classList.toggle("active", allSelected);
-  $("status-all").setAttribute("aria-pressed", String(allSelected));
-
-  document.querySelectorAll("#legend button").forEach(button => {
-    button.classList.toggle(
-      "selected",
-      button.dataset.status === state.status
-    );
-  });
-
-  document.querySelectorAll(".client-link").forEach(button => {
-    button.classList.toggle(
-      "selected",
-      button.dataset.client === state.client
-    );
-  });
+  renderPagination(totalPages);
+  renderSelection();
 }
 
 function render() {
@@ -495,8 +352,12 @@ function render() {
 
   $("subtitle").textContent =
     `${state.items.length} items across ${state.clients.length} clients`;
-
   $("side-total").textContent = state.items.length;
+}
+
+function updateFilters() {
+  state.page = 1;
+  renderList();
 }
 
 function clearFilters() {
@@ -512,272 +373,202 @@ function clearFilters() {
 
   $("search").value = "";
 
-  [
-    "client-filter",
-    "type-filter",
-    "priority-filter",
-    "owner-filter"
-  ].forEach(id => {
-    $(id).value = "all";
+  ["client", "type", "priority", "owner"].forEach(key => {
+    $(`${key}-filter`).value = "all";
   });
 
-  render();
+  renderList();
 }
+
+// Theme
 
 function setTheme(theme) {
   state.theme = theme;
-
   document.documentElement.dataset.theme = theme;
 
-  $("theme-toggle").setAttribute(
-    "aria-pressed",
-    String(theme === "dark")
-  );
+  const dark = theme === "dark";
+  const toggle = $("theme-toggle");
 
-  $("theme-toggle").setAttribute(
-    "aria-label",
-    theme === "dark"
-      ? "Switch to light theme"
-      : "Switch to dark theme"
-  );
+  toggle.setAttribute("aria-pressed", String(dark));
+  toggle.setAttribute("aria-label", `Switch to ${dark ? "light" : "dark"} theme`);
+  toggle.title = `Switch to ${dark ? "light" : "dark"} theme`;
 
-  $("theme-toggle").title =
-    theme === "dark"
-      ? "Switch to light theme"
-      : "Switch to dark theme";
-
-  const themeColor = document.querySelector(
-    'meta[name="theme-color"]'
-  );
-
-  if (themeColor) {
-    themeColor.content =
-      theme === "dark" ? "#20201e" : "#f4efe5";
-  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = dark ? "#20201e" : "#f4efe5";
 
   try {
     localStorage.setItem("wyrd-theme", theme);
   } catch (_) {}
 }
 
-function previewItems(items) {
-  const mode = new URLSearchParams(
-    location.search
-  ).get("state");
+// Preview states
+
+function getPreviewItems(items) {
+  const mode = new URLSearchParams(location.search).get("state");
 
   if (mode === "empty") return [];
 
   if (mode === "overloaded") {
-    return Array.from(
-      { length: 5 },
-      (_, index) => items.map(item => ({
-        ...item,
-        id: `${item.id}-${index + 1}`
-      }))
+    return Array.from({ length: 5 }, (_, index) =>
+      items.map(item => ({ ...item, id: `${item.id}-${index + 1}` }))
     ).flat();
   }
 
   return items;
 }
 
-function events() {
-  // All resets only the status filter.
-  $("status-all").addEventListener("click", () => {
-    state.status = "all";
-    state.page = 1;
-    renderList();
+// Mobile menu
+
+function closeMenu() {
+  $("sidebar").classList.remove("open");
+  $("scrim").classList.remove("show");
+  $("mobile-menu").setAttribute("aria-expanded", "false");
+}
+
+function toggleMenu() {
+  const open = !$("sidebar").classList.contains("open");
+
+  $("sidebar").classList.toggle("open", open);
+  $("scrim").classList.toggle("show", open);
+  $("mobile-menu").setAttribute("aria-expanded", String(open));
+}
+
+// Events
+
+function bindEvents() {
+  $("all-work").addEventListener("click", () => {
+    clearFilters();
+    closeMenu();
   });
 
-  // Clicking a selected legend item toggles it off.
   $("legend").addEventListener("click", event => {
     const button = event.target.closest("[data-status]");
-
     if (!button) return;
 
-    state.status =
-      state.status === button.dataset.status
-        ? "all"
-        : button.dataset.status;
+    state.status = state.status === button.dataset.status
+      ? "all"
+      : button.dataset.status;
 
-    state.page = 1;
-    renderList();
+    updateFilters();
   });
 
   $("client-links").addEventListener("click", event => {
     const button = event.target.closest("[data-client]");
-
     if (!button) return;
 
-    state.client =
-      state.client === button.dataset.client
-        ? "all"
-        : button.dataset.client;
+    state.client = state.client === button.dataset.client
+      ? "all"
+      : button.dataset.client;
 
     $("client-filter").value = state.client;
-    state.page = 1;
-    renderList();
+    updateFilters();
+    closeMenu();
   });
 
-  [
-    ["client-filter", "client"],
-    ["type-filter", "type"],
-    ["priority-filter", "priority"],
-    ["owner-filter", "owner"]
-  ].forEach(([id, key]) => {
-    $(id).addEventListener("change", event => {
+  ["client", "type", "priority", "owner"].forEach(key => {
+    $(`${key}-filter`).addEventListener("change", event => {
       state[key] = key === "priority"
         ? event.target.value.toLowerCase()
         : event.target.value;
 
-      state.page = 1;
-      renderList();
+      updateFilters();
     });
   });
 
   $("search").addEventListener("input", event => {
     state.search = event.target.value;
-    state.page = 1;
-    renderList();
+    updateFilters();
   });
 
   $("clear").addEventListener("click", clearFilters);
   $("empty-clear").addEventListener("click", clearFilters);
-  $("all-work").addEventListener("click", clearFilters);
 
   $("pagination").addEventListener("click", event => {
     const button = event.target.closest("[data-page]");
-
     if (!button || button.disabled) return;
 
-    const nextPage = Number(button.dataset.page);
+    const page = Number(button.dataset.page);
+    const pages = Math.max(1, Math.ceil(getFilteredItems().length / PAGE_SIZE));
 
-    const pages = Math.max(
-      1,
-      Math.ceil(filtered().length / PAGE_SIZE)
-    );
+    if (!Number.isInteger(page) || page < 1 || page > pages) return;
 
-    if (
-      !Number.isInteger(nextPage) ||
-      nextPage < 1 ||
-      nextPage > pages
-    ) return;
-
-    state.page = nextPage;
+    state.page = page;
     renderList();
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   $("theme-toggle").addEventListener("click", () => {
-    setTheme(
-      state.theme === "dark" ? "light" : "dark"
-    );
+    setTheme(state.theme === "dark" ? "light" : "dark");
   });
 
-  function closeMenu() {
-    $("sidebar").classList.remove("open");
-    $("scrim").classList.remove("show");
-
-    $("mobile-menu").setAttribute(
-      "aria-expanded",
-      "false"
-    );
-  }
-
-  $("mobile-menu").addEventListener("click", () => {
-    const open = !$("sidebar").classList.contains("open");
-
-    $("sidebar").classList.toggle("open", open);
-    $("scrim").classList.toggle("show", open);
-
-    $("mobile-menu").setAttribute(
-      "aria-expanded",
-      String(open)
-    );
-  });
-
+  $("mobile-menu").addEventListener("click", toggleMenu);
   $("scrim").addEventListener("click", closeMenu);
+
+  $("sidebar").addEventListener("click", event => {
+    if (event.target.closest(".client-link")) closeMenu();
+  });
 
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") closeMenu();
   });
 }
 
+// Initialise
+
 async function init() {
   try {
-    const [workResponse, peopleResponse] = await Promise.all([
+    const responses = await Promise.all([
       fetch("data/work-items.json"),
       fetch("data/people-and-clients.json")
     ]);
 
-    if (!workResponse.ok || !peopleResponse.ok) {
-      throw new Error(
-        "Could not load the assignment JSON. Start a local server from the project folder."
-      );
+    if (responses.some(response => !response.ok)) {
+      throw new Error("Could not load the JSON files. Start the project using a local server.");
     }
 
-    const work = await workResponse.json();
-    const directory = await peopleResponse.json();
+    const [work, directory] = await Promise.all(
+      responses.map(response => response.json())
+    );
 
     if (!Array.isArray(work.items)) {
       throw new Error("The work-items dataset is missing its items array.");
     }
 
     state.today = work.today;
-    state.source = work.items;
-    state.items = previewItems(work.items);
+    state.items = getPreviewItems(work.items);
     state.people = directory.people || [];
     state.clients = directory.clients || [];
 
     populateFilters();
 
-    let savedTheme = "light";
-
+    let theme = "light";
     try {
-      savedTheme =
-        localStorage.getItem("wyrd-theme") || "light";
+      theme = localStorage.getItem("wyrd-theme") || "light";
     } catch (_) {}
 
-    setTheme(
-      savedTheme === "dark" ? "dark" : "light"
-    );
+    setTheme(theme === "dark" ? "dark" : "light");
 
-    const mode = new URLSearchParams(
-      location.search
-    ).get("state");
+    const mode = new URLSearchParams(location.search).get("state");
 
-    if (mode === "empty") {
-      $("data-note").textContent = "Preview: empty state";
+    if (mode === "empty" || mode === "overloaded") {
+      $("data-note").textContent = mode === "empty"
+        ? "Preview: empty state"
+        : "Preview: 5× dataset · 250 items";
+
       $("data-note").hidden = false;
     }
 
-    if (mode === "overloaded") {
-      $("data-note").textContent =
-        "Preview: 5× dataset · 250 items";
-      $("data-note").hidden = false;
-    }
-
-    events();
+    bindEvents();
     render();
 
   } catch (error) {
-    $("subtitle").textContent =
-      "The dataset could not be loaded.";
-
+    $("subtitle").textContent = "The dataset could not be loaded.";
     $("empty").hidden = false;
-
     $("empty").innerHTML = `
-      <span>!</span>
+      <span aria-hidden="true">!</span>
       <h2>Unable to load the dataset</h2>
-      <p>
-        ${safe(error.message)}
-        Open this project through http://localhost:8000 rather than file://.
-      </p>
+      <p>${escapeHTML(error.message)} Open this project through http://localhost:8000 rather than file://.</p>
     `;
-
     console.error(error);
   }
 }

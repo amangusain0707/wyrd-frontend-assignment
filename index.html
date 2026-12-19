@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,45 +7,81 @@
   <meta name="theme-color" content="#f4efe5">
   <meta name="description" content="The Workroom — a clear view of client work, priorities and deadlines.">
   <title>The Workroom</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
+
 <body>
 <div class="app-shell">
+
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="#top" aria-label="Wyrd Media Labs">
       <img src="docs/wyrd-logo.png" alt="Wyrd Media Labs">
     </a>
+
     <nav aria-label="Workspace navigation">
       <p class="nav-label">Workspace</p>
+
       <button class="nav-link active" id="all-work" type="button">
-        <span aria-hidden="true">▦</span> All work <b id="side-total">50</b>
+        <span aria-hidden="true">▦</span>
+        All work
+        <b id="side-total">50</b>
       </button>
+
       <p class="nav-label clients-label">Clients</p>
       <div id="client-links"></div>
     </nav>
+
     <div class="sidebar-bottom">
       <span>Appearance</span>
-      <button class="theme-toggle" id="theme-toggle" type="button"
-        aria-label="Switch to dark theme" aria-pressed="false" title="Switch to dark theme">
-        <span aria-hidden="true">☼</span><span aria-hidden="true">☾</span><i aria-hidden="true"></i>
+
+      <button
+        class="theme-toggle"
+        id="theme-toggle"
+        type="button"
+        aria-label="Switch to dark theme"
+        aria-pressed="false"
+        title="Switch to dark theme"
+      >
+        <span aria-hidden="true">☼</span>
+        <span aria-hidden="true">☾</span>
+        <i aria-hidden="true"></i>
       </button>
     </div>
   </aside>
 
   <main class="main" id="top">
+
     <header class="topbar">
-      <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Open menu"
-        aria-expanded="false" aria-controls="sidebar">☰</button>
-      <div class="mobile-brand"><img src="docs/wyrd-logo.png" alt="Wyrd Media Labs"></div>
+      <button
+        class="mobile-menu"
+        id="mobile-menu"
+        type="button"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="sidebar"
+      >☰</button>
+
+      <div class="mobile-brand">
+        <img src="docs/wyrd-logo.png" alt="Wyrd Media Labs">
+      </div>
+
       <div class="spacer"></div>
+
       <label class="search">
         <span aria-hidden="true">⌕</span>
-        <input id="search" type="search" placeholder="Search by ID, title, client, brand..."
-          autocomplete="off" aria-label="Search work items">
+        <input
+          id="search"
+          type="search"
+          placeholder="Go find your chaos..."
+          autocomplete="off"
+          aria-label="Search work items"
+        >
       </label>
     </header>
 
@@ -56,84 +93,156 @@
     </section>
 
     <section class="overview" aria-label="Work status overview">
-      <div class="status-bar" id="status-bar">
-        <i class="seg blocked"></i><i class="seg progress"></i><i class="seg review"></i>
-        <i class="seg todo"></i><i class="seg done"></i>
+
+      <div
+        class="status-bar"
+        id="status-bar"
+        role="img"
+        aria-label="Work status distribution"
+      >
+        <i class="seg blocked"></i>
+        <i class="seg progress"></i>
+        <i class="seg review"></i>
+        <i class="seg todo"></i>
+        <i class="seg done"></i>
       </div>
+
       <div class="legend" id="legend">
-        <button type="button" data-status="overdue" aria-label="Filter overdue work">
-          <i class="dot overdue"></i> Overdue <b id="count-overdue">0</b>
+        <button type="button" data-status="overdue"
+          aria-label="Filter overdue work" aria-pressed="false">
+          <i class="dot overdue"></i>
+          Overdue
+          <b id="count-overdue">0</b>
         </button>
-        <button type="button" data-status="blocked" aria-label="Filter blocked work">
-          <i class="dot blocked"></i> Blocked <b id="count-blocked">0</b>
+
+        <button type="button" data-status="blocked"
+          aria-label="Filter blocked work" aria-pressed="false">
+          <i class="dot blocked"></i>
+          Blocked
+          <b id="count-blocked">0</b>
         </button>
-        <button type="button" data-status="in_progress" aria-label="Filter work in progress">
-          <i class="dot progress"></i> In progress <b id="count-in_progress">0</b>
+
+        <button type="button" data-status="in_progress"
+          aria-label="Filter work in progress" aria-pressed="false">
+          <i class="dot progress"></i>
+          In progress
+          <b id="count-in_progress">0</b>
         </button>
-        <button type="button" data-status="client_review" aria-label="Filter client review work">
-          <i class="dot review"></i> Client review <b id="count-client_review">0</b>
+
+        <button type="button" data-status="client_review"
+          aria-label="Filter client review work" aria-pressed="false">
+          <i class="dot review"></i>
+          Client review
+          <b id="count-client_review">0</b>
         </button>
-        <button type="button" data-status="todo" aria-label="Filter work to do">
-          <i class="dot todo"></i> To do <b id="count-todo">0</b>
+
+        <button type="button" data-status="todo"
+          aria-label="Filter work to do" aria-pressed="false">
+          <i class="dot todo"></i>
+          To do
+          <b id="count-todo">0</b>
         </button>
-        <button type="button" data-status="done" aria-label="Filter completed work">
-          <i class="dot done"></i> Done <b id="count-done">0</b>
+
+        <button type="button" data-status="done"
+          aria-label="Filter completed work" aria-pressed="false">
+          <i class="dot done"></i>
+          Done
+          <b id="count-done">0</b>
         </button>
       </div>
     </section>
 
     <section class="controls" aria-label="Work filters">
       <div class="filters">
-        <button class="status-all active" id="status-all" type="button" aria-pressed="true">
-          All <b id="tab-all">50</b>
+
+        <button
+          class="status-all active"
+          id="status-all"
+          type="button"
+          aria-pressed="true"
+        >
+          All
+          <b id="tab-all">50</b>
         </button>
+
         <label>
           <span>▣ Client</span>
-          <select id="client-filter" aria-label="Filter by client"><option value="all">All clients</option></select>
+          <select id="client-filter" aria-label="Filter by client">
+            <option value="all">All clients</option>
+          </select>
         </label>
+
         <label>
           <span>▱ Work type</span>
-          <select id="type-filter" aria-label="Filter by work type"><option value="all">All types</option></select>
+          <select id="type-filter" aria-label="Filter by work type">
+            <option value="all">All types</option>
+          </select>
         </label>
+
         <label>
           <span>▽ Priority</span>
           <select id="priority-filter" aria-label="Filter by priority">
-            <option value="all">All priorities</option><option value="urgent">Urgent</option>
-            <option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option>
+            <option value="all">All priorities</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="normal">Normal</option>
+            <option value="low">Low</option>
           </select>
         </label>
+
         <label>
           <span>♙ Owner</span>
-          <select id="owner-filter" aria-label="Filter by owner"><option value="all">All owners</option></select>
+          <select id="owner-filter" aria-label="Filter by owner">
+            <option value="all">All owners</option>
+          </select>
         </label>
-        <button class="clear" id="clear" type="button">Clear filters ×</button>
+
+        <button class="clear" id="clear" type="button">
+          Clear filters ×
+        </button>
+
       </div>
     </section>
 
     <section class="work" aria-label="Work items">
+
       <div class="table-wrap" id="table-wrap">
         <table>
-          <thead><tr>
-            <th scope="col">ID</th><th scope="col">Title</th><th scope="col">Client</th>
-            <th scope="col">Brand</th><th scope="col">Type</th><th scope="col">Status</th>
-            <th scope="col">Priority</th><th scope="col">Owners</th><th scope="col">Due</th>
-          </tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Title</th>
+              <th scope="col">Client</th>
+              <th scope="col">Brand</th>
+              <th scope="col">Type</th>
+              <th scope="col">Status</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Owners</th>
+              <th scope="col">Due</th>
+            </tr>
+          </thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
+
       <div class="mobile-list" id="mobile-list"></div>
+
       <div class="empty" id="empty" hidden>
-        <span aria-hidden="true">⌕</span><h2>No work found</h2>
+        <span aria-hidden="true">⌕</span>
+        <h2>No work found</h2>
         <p>Try changing your search or clearing the filters.</p>
         <button id="empty-clear" type="button">Clear all filters</button>
       </div>
+
       <footer class="table-footer">
         <span id="results" aria-live="polite">Showing 0 items</span>
         <div id="pagination" class="pagination" aria-label="Pagination"></div>
       </footer>
+
     </section>
   </main>
 </div>
+
 <div class="scrim" id="scrim"></div>
 </body>
 </html>
