@@ -79,3 +79,6 @@ wyrd-frontend-assignment/
 │   └── starting-screen.png
 │
 └── README.md
+## AI Usage
+
+AI tools were used throughout this assignment for understanding project requirements, refining the implementation, debugging, improving functionality, and preparing documentation.s
