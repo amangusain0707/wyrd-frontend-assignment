@@ -1,4 +1,3 @@
-
 const $ = id => document.getElementById(id);
 
 const STATUS = [
@@ -217,10 +216,9 @@ function renderOverview() {
   const c = counts();
   const total = state.items.length || 1;
 
-  // Update all six legend and tab counts.
+  // Update the six legend counts. Overdue is not a workflow status.
   [...STATUS, "overdue"].forEach(status => {
     $(`count-${status}`).textContent = c[status];
-    $(`tab-${status}`).textContent = c[status];
   });
 
   $("tab-all").textContent = state.items.length;
@@ -472,12 +470,9 @@ function renderList() {
 
   renderPagination(pages);
 
-  document.querySelectorAll(".tabs button").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.status === state.status
-    );
-  });
+  const allSelected = state.status === "all";
+  $("status-all").classList.toggle("active", allSelected);
+  $("status-all").setAttribute("aria-pressed", String(allSelected));
 
   document.querySelectorAll("#legend button").forEach(button => {
     button.classList.toggle(
@@ -586,17 +581,14 @@ function previewItems(items) {
 }
 
 function events() {
-  $("tabs").addEventListener("click", event => {
-    const button = event.target.closest("[data-status]");
-
-    if (!button) return;
-
-    state.status = button.dataset.status;
+  // All resets only the status filter.
+  $("status-all").addEventListener("click", () => {
+    state.status = "all";
     state.page = 1;
-
     renderList();
   });
 
+  // Clicking a selected legend item toggles it off.
   $("legend").addEventListener("click", event => {
     const button = event.target.closest("[data-status]");
 
@@ -608,7 +600,6 @@ function events() {
         : button.dataset.status;
 
     state.page = 1;
-
     renderList();
   });
 
@@ -623,9 +614,7 @@ function events() {
         : button.dataset.client;
 
     $("client-filter").value = state.client;
-
     state.page = 1;
-
     renderList();
   });
 
@@ -641,7 +630,6 @@ function events() {
         : event.target.value;
 
       state.page = 1;
-
       renderList();
     });
   });
@@ -649,7 +637,6 @@ function events() {
   $("search").addEventListener("input", event => {
     state.search = event.target.value;
     state.page = 1;
-
     renderList();
   });
 
@@ -676,7 +663,6 @@ function events() {
     ) return;
 
     state.page = nextPage;
-
     renderList();
 
     window.scrollTo({
