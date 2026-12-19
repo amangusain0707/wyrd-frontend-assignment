@@ -1,113 +1,68 @@
+# The Workroom
 
-# The Workroom — Wyrd Media Labs
+**Live Demo:** https://wyrd-workroom-assignment.netlify.app/
 
-A redesigned work-tracking dashboard for Wyrd Media Labs.
+## Overview
 
-The Workroom is designed to help someone opening the production tracker quickly understand what needs attention, what is moving, and who is responsible for the work.
+The Workroom is a creative project management dashboard designed to help teams understand the current state of their work at a glance. It brings project tasks, clients, ownership, priorities, deadlines, and workflow statuses into one organized interface.
 
-The redesign focuses on clearer visual hierarchy, faster scanning, and keeping useful information accessible without making the interface feel crowded.
+The goal is to make it easier to identify what needs attention, understand what is progressing or waiting, and see who is responsible for each task.
 
-## The three questions
+## Assignment Objectives
 
-The dashboard is designed around three questions someone opening the tracker at 10 am should be able to answer in under five seconds.
+The dashboard is designed to answer three important questions:
 
-1. **What needs attention right now?**
+1. **What needs attention right now?**  
+   Identify blocked and overdue tasks, along with work that requires immediate attention.
 
-   Overdue and blocked work should be immediately visible. The status overview places these categories prominently so that work requiring attention is not buried in the full list.
+2. **What is moving and what is waiting?**  
+   Understand the current workflow through clear task statuses.
 
-2. **What is moving, and what is waiting?**
+3. **Who owns the work and when is it due?**  
+   Keep task ownership, client information, priority, and deadlines visible.
 
-   The status overview and status filters distinguish between work that is in progress, awaiting client review, still to do, blocked, or completed.
+## Design Decisions
 
-3. **Who is responsible, and when is the work due?**
+- **Clear status organization:** Tasks are organized by workflow status to make progress easier to understand.
+- **Overdue work kept separate:** Overdue is treated as a deadline condition rather than a workflow status.
+- **Important information prioritized:** Status summaries and key indicators appear before the detailed task list.
+- **Focused task display:** The interface keeps essential information visible without overcrowding the layout.
+- **Responsive presentation:** A table layout is used on larger screens, while mobile devices use a card-based layout.
+- **Consistent visual language:** Dark and warm cream themes provide two distinct viewing options.
 
-   Each work item retains its client, brand, type, assigned owners, priority, and due date so that responsibility and deadlines can be understood without opening another screen.
+## Key Features
 
-## Design decisions
-
-The original tracker gave every work item similar visual importance. The redesign changes the order in which information is presented rather than removing useful information.
-
-- **Grouped:** Work statuses are summarized in a segmented overview with counts. This makes the overall workload easier to scan.
-- **Reordered:** The status overview appears before the detailed work list, bringing overdue and blocked work into view earlier.
-- **Organized:** Status tabs and filters allow the list to be narrowed by status, client, work type, priority, and owner.
-- **Retained:** Important information such as IDs, titles, clients, brands, types, statuses, priorities, owners, and due dates remains available in the detailed list.
-- **Adapted:** The desktop table changes into a more compact card-based layout on smaller screens to keep work details readable on phones.
-
-The intention is not to hide complexity, but to make the most important information easier to find.
-
-## Features
-
-- Real work-item data loaded from the supplied JSON files.
-- Status overview with category counts.
-- Status-based filtering.
-- Client, work type, priority, and owner filters.
-- Search across work information.
-- Pagination for the work list.
+- Dashboard overview with task status counts.
+- Separate identification of overdue tasks.
+- Search across work items and relevant information.
+- Filters for clients, work types, priorities, and owners.
+- Combined filtering and clear-filter functionality.
+- Clickable status overview for quick task filtering.
+- Pagination for navigating work items.
 - Responsive desktop and mobile layouts.
-- Light and dark themes.
-- Empty state when no work matches the current filters.
+- Light and dark theme switching.
+- Persistent theme preference.
+- Empty and overloaded interface states.
 
-## Tech stack
+## Dataset
 
-Built using:
+The dashboard uses the assignment dataset containing:
 
-- HTML
-- CSS
-- Vanilla JavaScript
+- 50 work items
+- 5 clients
+- 7 team members
 
-No frontend framework or additional package installation is required.
+The reference date used for determining overdue work is **20 November 2026**.
 
-## Run locally
+## Technologies Used
 
-Make sure Python 3 is installed.
+- HTML5
+- CSS3
+- JavaScript (Vanilla)
 
-From the project root, run:
+No frontend framework or CSS framework is used.
 
-```bash
-python3 -m http.server 8000
-```
-
-Alternatively, if Node.js is installed:
-
-```bash
-npx serve .
-```
-
-Open the application at:
-
-http://localhost:8000
-
-Do not open `index.html` directly using `file://`. The application fetches JSON data, and browsers restrict these requests when opening files directly.
-
-## Data
-
-The application uses the original assignment data:
-
-- `data/work-items.json` — work items and the supplied reference date.
-- `data/people-and-clients.json` — owner information and client-brand relationships.
-
-The supplied data is used rather than a hard-coded dashboard mockup.
-
-The original dataset structure has been retained.
-
-## Responsive layouts and themes
-
-The interface supports:
-
-- Laptop and desktop screens.
-- Mobile phone screens.
-- Light theme.
-- Dark theme.
-
-The layout and presentation adapt to the available screen width while keeping the work information accessible.
-
-## AI usage
-
-AI tools were used as a development assistant for discussing interface ideas, reviewing design decisions, and helping refine HTML and CSS. They were also used to identify possible improvements and organize documentation.
-
-The design direction, technology choices, implementation decisions, and final review of the work remain my responsibility.
-
-## Project structure
+## Project Structure
 
 ```text
 wyrd-frontend-assignment/
@@ -117,13 +72,10 @@ wyrd-frontend-assignment/
 ├── app.js
 │
 ├── data/
-│   ├── work-items.json
-│   └── people-and-clients.json
+│   └── ...
 │
-└── docs/
-    └── wyrd-logo.png
-```
-
----
-
-Built as a Frontend Developer Intern assignment for Wyrd Media Labs.
+├── docs/
+│   ├── wyrd-logo.png
+│   └── starting-screen.png
+│
+└── README.md
